@@ -619,9 +619,9 @@
         const STORAGE_KEY_RECORDS = 'sipadu_bmkg_records_v1';
         const STORAGE_KEY_SHEET_URL = 'sipadu_bmkg_sheet_url_v1';
 
-        // API Key kosong - akan otomatis disuntikkan oleh environment Canvas saat runtime
+        // API Key kosong - masukkan API Key pribadi Anda saat dijalankan di GitHub Pages / lokal
         const apiKey = "AQ.Ab8RN6LowbLShN_HijshRCfc87KmppxCHaDE7W5qEqmEE7fCog";
-        const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
 
         let records = [];
         let sheetUrl = '';
