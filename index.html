@@ -76,4 +76,1381 @@
                 </div>
                 <div>
                     <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight">SIPADU Arsip BMKG</h1>
-                    <p class="text-[11px] sm:text-xs text-blue
+                    <p class="text-[11px] sm:text-xs text-blue-100/80">Pemindaian AI (Foto & PDF) & Pendataan Usul Musnah</p>
+                </div>
+            </div>
+            <button id="btn-open-settings" class="flex items-center gap-2 bg-white/10 hover:bg-white/20 active:scale-95 transition-all px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-white/15">
+                <i class="fa-solid fa-gear"></i>
+                <span class="hidden sm:inline">Pengaturan Sheet</span>
+            </button>
+        </div>
+        <div class="h-1 w-full bg-gradient-to-r from-bmkg-green via-emerald-400 to-bmkg-green"></div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
+
+        <!-- Dashboard Ringkas -->
+        <section class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-blue-50 text-bmkg-navy flex items-center justify-center text-lg shrink-0">
+                    <i class="fa-solid fa-file-zipper"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium">Total Didata</p>
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="stat-total" class="text-2xl font-bold text-bmkg-navy">0</span>
+                        <span class="text-[11px] text-slate-400">dokumen</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="card-status-sheet" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center gap-3.5 cursor-pointer hover:border-bmkg-green/50 transition-colors" onclick="openSettingsModal()">
+                <div id="icon-status-bg" class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shrink-0">
+                    <i id="icon-status-sheet" class="fa-solid fa-cloud-slash"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xs text-slate-500 font-medium">Koneksi Google Sheet</p>
+                    <p id="stat-sheet-status" class="text-sm sm:text-base font-bold text-amber-600 truncate">Mode Lokal</p>
+                </div>
+            </div>
+
+            <div class="col-span-2 lg:col-span-1 bg-gradient-to-br from-bmkg-navy to-bmkg-navy-dark text-white rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+                <div>
+                    <p class="text-xs text-blue-200 font-medium">Status Usulan Pemusnahan</p>
+                    <p class="text-sm font-semibold mt-0.5"><span id="stat-synced">0</span> Terkirim ke Cloud &bull; <span id="stat-local-only">0</span> Lokal</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-bmkg-green/20 text-emerald-300 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Area Utama: Scanner & Form Input -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- Kolom Kiri: Kamera / Upload Foto atau PDF -->
+            <div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-bold text-bmkg-navy flex items-center gap-2 text-base">
+                        <i class="fa-solid fa-camera text-bmkg-green"></i>
+                        1. Pindai Foto / PDF
+                    </h2>
+                    <span id="active-model-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-bmkg-green border border-emerald-200">
+                        AI OCR Aktif
+                    </span>
+                </div>
+
+                <!-- Input File Tersembunyi -->
+                <input type="file" id="input-camera" accept="image/*" capture="environment" class="hidden">
+                <!-- Diperbarui: sekarang mendukung gambar & PDF -->
+                <input type="file" id="input-gallery" accept="image/*,application/pdf,.pdf" class="hidden">
+
+                <!-- Area Pratinjau -->
+                <div id="preview-container" class="relative w-full aspect-[3/4] sm:aspect-[4/3] lg:aspect-[3/4] bg-slate-100 rounded-xl border-2 border-dashed border-slate-300 overflow-hidden flex flex-col items-center justify-center text-center p-4 transition-colors">
+                    
+                    <div id="preview-placeholder" class="flex flex-col items-center gap-2 text-slate-400">
+                        <div class="w-16 h-16 rounded-2xl bg-white shadow-sm flex items-center justify-center text-3xl text-slate-300 mb-1">
+                            <i class="fa-solid fa-file-invoice"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-600">Belum ada dokumen</p>
+                        <p class="text-xs text-slate-400 max-w-[240px]">Foto surat lewat kamera atau pilih file <b>JPG, PNG, WebP, atau PDF</b> agar AI membaca isinya otomatis.</p>
+                    </div>
+
+                    <!-- Gambar Pratinjau -->
+                    <img id="preview-image" src="" alt="Pratinjau Dokumen" class="hidden w-full h-full object-contain bg-slate-900/5">
+
+                    <!-- Pratinjau PDF -->
+                    <div id="preview-pdf" class="hidden flex-col items-center justify-center gap-2 p-4 text-slate-700 w-full">
+                        <div class="w-20 h-20 rounded-2xl bg-red-50 text-red-500 border border-red-200 flex items-center justify-center text-4xl shadow-sm">
+                            <i class="fa-solid fa-file-pdf"></i>
+                        </div>
+                        <p id="preview-pdf-name" class="text-sm font-bold text-bmkg-navy max-w-full truncate px-2">dokumen.pdf</p>
+                        <p id="preview-pdf-size" class="text-xs text-slate-500">0 KB</p>
+                        <span class="text-[11px] bg-red-100 text-red-700 px-2.5 py-0.5 rounded-full font-medium mt-1">Siap dianalisis AI</span>
+                    </div>
+
+                    <!-- Badge Jumlah Berkas -->
+                    <div id="page-counter-badge" class="hidden absolute top-2.5 left-2.5 z-10 bg-bmkg-navy/85 backdrop-blur-sm text-white text-[11px] font-semibold px-2.5 py-1 rounded-full shadow-sm">
+                        <i class="fa-solid fa-copy mr-1 text-bmkg-green"></i>
+                        <span id="page-counter-text">1 berkas</span>
+                    </div>
+
+                    <!-- Overlay Loading AI Scanning -->
+                    <div id="ai-loading-overlay" class="hidden absolute inset-0 bg-bmkg-navy/75 backdrop-blur-[2px] flex flex-col items-center justify-center text-white p-4 z-10">
+                        <div class="scanner-beam"></div>
+                        <div class="w-12 h-12 rounded-full border-4 border-white/20 border-t-bmkg-green animate-spin mb-3"></div>
+                        <p class="font-semibold text-sm sm:text-base">Menganalisis dokumen dengan AI...</p>
+                        <p class="text-xs text-blue-100 mt-1">Mengekstrak nomor, tanggal, perihal, pengirim & tujuan</p>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi Kamera & Upload -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4">
+                    <button type="button" id="btn-camera" class="w-full flex items-center justify-center gap-2 bg-bmkg-green hover:bg-bmkg-green-dark active:scale-[0.98] text-white font-semibold py-3 px-4 rounded-xl shadow-sm transition-all text-sm">
+                        <i class="fa-solid fa-camera"></i>
+                        <span id="btn-camera-text">Buka Kamera</span>
+                    </button>
+                    <button type="button" id="btn-gallery" class="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 font-semibold py-3 px-4 rounded-xl border border-slate-200 transition-all text-sm">
+                        <i class="fa-solid fa-file-arrow-up"></i>
+                        <span id="btn-gallery-text">Upload Foto / PDF</span>
+                    </button>
+                </div>
+
+                <!-- Daftar Thumbnail Multi-Lembar -->
+                <div id="thumbnails-wrapper" class="hidden mt-3">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-semibold text-slate-600">Daftar Berkas / Lembar:</span>
+                        <span class="text-[10px] text-slate-400">Klik untuk melihat pratinjau</span>
+                    </div>
+                    <div id="thumbnails-container" class="flex items-center gap-2 overflow-x-auto pb-1.5"></div>
+                </div>
+
+                <!-- Tombol Ulangi Analisis & Reset -->
+                <div id="photo-actions" class="hidden flex items-center gap-2 mt-2.5">
+                    <button type="button" id="btn-rescan" class="flex-1 text-xs font-semibold text-white bg-bmkg-navy hover:bg-bmkg-navy-dark py-2.5 px-3 rounded-lg transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-wand-magic-sparkles text-emerald-300"></i>
+                        Analisis Semua (AI)
+                    </button>
+                    <button type="button" id="btn-clear-photo" class="text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 py-2.5 px-3 rounded-lg transition-colors flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-trash-can"></i>
+                        Hapus Semua
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kolom Kanan: Form Data Surat -->
+            <div class="lg:col-span-7 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h2 class="font-bold text-bmkg-navy flex items-center gap-2 text-base">
+                        <i class="fa-solid fa-pen-to-square text-bmkg-green"></i>
+                        2. Verifikasi & Simpan Data
+                    </h2>
+                    <button type="button" id="btn-manual-mode" class="text-xs font-semibold text-bmkg-navy hover:text-bmkg-green bg-slate-100 hover:bg-emerald-50 px-3 py-1.5 rounded-lg border border-slate-200 transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-keyboard"></i>
+                        Isi Manual / Reset Form
+                    </button>
+                </div>
+
+                <div id="ocr-badge" class="hidden mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2.5">
+                    <i class="fa-solid fa-circle-check text-bmkg-green text-sm mt-0.5"></i>
+                    <div>
+                        <p class="font-semibold">Data berhasil diekstrak oleh AI!</p>
+                        <p class="text-emerald-700/90 mt-0.5">Mohon periksa kembali keakuratan nomor surat, pengirim, tujuan, dan tanggal sebelum menyimpan.</p>
+                    </div>
+                </div>
+
+                <form id="archive-form" class="space-y-4 flex-1 flex flex-col">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="sm:col-span-2">
+                            <label for="field-nomor" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                Nomor Surat / Dokumen (Kode Lama) <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="field-nomor" required placeholder="Contoh: UM.001/123/KSTM/V/2018"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-bmkg-green/40 focus:border-bmkg-green transition-all">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label for="field-kode-baru" class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+                                <span>Kode Klasifikasi Baru (BMKG) <span class="text-bmkg-green text-[10px] font-medium ml-1">(Konversi Usul Musnah)</span></span>
+                                <span class="text-[10px] font-normal text-slate-400">Otomatis / Pilih</span>
+                            </label>
+                            <input type="text" id="field-kode-baru" list="kode-bmkg-list" placeholder="Contoh: KU.01.01 atau KM.02.00"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50/40 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-bmkg-green/40 focus:border-bmkg-green transition-all">
+                            <datalist id="kode-bmkg-list">
+                                <option value="KU.01.00 - Keuangan / Perbendaharaan">
+                                <option value="KP.01.00 - Kepegawaian / Cuti / Absensi">
+                                <option value="UM.01.00 - Umum / Surat Menyurat / Undangan">
+                                <option value="OT.01.00 - Organisasi & Tata Laksana">
+                                <option value="PR.01.00 - Perencanaan / Program Kerja">
+                                <option value="HK.01.00 - Hukum / Perjanjian / MOU">
+                                <option value="HM.01.00 - Humas / Protokol / Dokumentasi">
+                                <option value="ME.01.00 - Meteorologi / Pengamatan & Data">
+                                <option value="KL.01.00 - Klimatologi / Iklim & Kualitas Udara">
+                                <option value="GF.01.00 - Geofisika / Gempabumi & Tsunami">
+                                <option value="IN.01.00 - Instrumentasi & Kalibrasi Peralatan">
+                                <option value="BM.01.00 - Barang Milik Negara (BMN) / Inventaris">
+                            </datalist>
+                        </div>
+
+                        <div>
+                            <label for="field-tanggal" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                Tanggal Surat <span class="text-red-500">*</span>
+                            </label>
+                            <input type="date" id="field-tanggal" required
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-bmkg-green/40 focus:border-bmkg-green transition-all">
+                        </div>
+
+                        <div>
+                            <label for="field-tahun" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                Tahun Arsip <span class="text-red-500">*</span>
+                            </label>
+                            <input type="number" id="field-tahun" required min="1945" max="2100" placeholder="YYYY"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-bmkg-green/40 focus:border-bmkg-green transition-all">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label for="field-perihal" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                Perihal / Jenis Arsip <span class="text-red-500">*</span>
+                            </label>
+                            <textarea id="field-perihal" required rows="2" placeholder="Contoh: Laporan Bulanan Keuangan / Surat Undangan Rapat"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-bmkg-green/40 focus:border-bmkg-green transition-all resize-none"></textarea>
+                        </div>
+
+                        <div>
+                            <label for="field-pengirim" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                Asal / Pengirim <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="field-pengirim" required placeholder="Contoh: Stasiun Meteorologi / BMKG Pusat"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-bmkg-green/40 focus:border-bmkg-green transition-all">
+                        </div>
+
+                        <div>
+                            <label for="field-tujuan" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                Tujuan / Penerima <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="field-tujuan" required placeholder="Contoh: Kepala Stasiun / Bagian Umum"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-bmkg-green/40 focus:border-bmkg-green transition-all">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label for="field-kondisi" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                Keterangan / Kondisi <span class="text-red-500">*</span>
+                            </label>
+                            <select id="field-kondisi" required
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-bmkg-green/40 focus:border-bmkg-green transition-all">
+                                <option value="Usul Musnah - Retensi Habis">Usul Musnah - Retensi Habis</option>
+                                <option value="Usul Musnah - Baik">Usul Musnah - Baik</option>
+                                <option value="Usul Musnah - Rusak/Lapuk">Usul Musnah - Rusak/Lapuk</option>
+                                <option value="Usul Musnah - Basah/Terdampak">Usul Musnah - Basah/Terdampak</option>
+                                <option value="Perlu Verifikasi Lanjut">Perlu Verifikasi Lanjut</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 mt-auto">
+                        <button type="submit" id="btn-submit" class="w-full flex items-center justify-center gap-2 bg-bmkg-navy hover:bg-bmkg-navy-dark active:scale-[0.99] text-white font-semibold py-3.5 px-5 rounded-xl shadow-md transition-all text-sm sm:text-base">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <span id="btn-submit-text">Simpan ke Google Sheet</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Tabel Riwayat Pendataan -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="font-bold text-bmkg-navy text-base flex items-center gap-2">
+                        <i class="fa-solid fa-table-list text-bmkg-green"></i>
+                        Riwayat Pendataan Arsip
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Tersimpan otomatis di perangkat ini sebagai cadangan offline.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="relative flex-1 sm:flex-initial min-w-[180px]">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="search-input" placeholder="Cari nomor, perihal, tujuan..."
+                            class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-bmkg-green/40 focus:border-bmkg-green">
+                    </div>
+                    <button type="button" id="btn-export-csv" class="flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-bmkg-green-dark font-semibold text-xs px-3.5 py-2 rounded-xl border border-emerald-200 transition-colors">
+                        <i class="fa-solid fa-file-excel"></i>
+                        Export CSV/Excel
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto -mx-4 sm:mx-0">
+                <div class="inline-block min-w-full align-middle px-4 sm:px-0">
+                    <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
+                        <thead class="bg-slate-50 text-slate-600 font-semibold">
+                            <tr>
+                                <th class="px-3 py-3 text-left rounded-tl-xl">No</th>
+                                <th class="px-3 py-3 text-left">Nomor Surat (Lama)</th>
+                                <th class="px-3 py-3 text-left">Kode Baru (BMKG)</th>
+                                <th class="px-3 py-3 text-left">Tanggal</th>
+                                <th class="px-3 py-3 text-left">Tahun</th>
+                                <th class="px-3 py-3 text-left">Perihal / Jenis Arsip</th>
+                                <th class="px-3 py-3 text-left">Pengirim</th>
+                                <th class="px-3 py-3 text-left">Tujuan / Penerima</th>
+                                <th class="px-3 py-3 text-left">Kondisi</th>
+                                <th class="px-3 py-3 text-center">Status</th>
+                                <th class="px-3 py-3 text-center rounded-tr-xl">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="empty-history" class="py-10 text-center text-slate-400">
+                <i class="fa-regular fa-folder-open text-3xl mb-2 text-slate-300"></i>
+                <p class="text-sm font-medium text-slate-500">Belum ada dokumen yang didata</p>
+                <p class="text-xs mt-1">Pindai surat pertama Anda menggunakan tombol kamera atau upload PDF/foto di atas.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-6xl mx-auto px-4 text-center text-xs text-slate-500">
+            <p class="font-semibold text-bmkg-navy">Badan Meteorologi, Klimatologi, dan Geofisika (BMKG)</p>
+            <p class="mt-0.5">Alat Bantu Digitalisasi & Pendataan Arsip Usul Pemusnahan Dokumen</p>
+        </div>
+    </footer>
+
+    <!-- Modal Live Camera -->
+    <div id="camera-modal" class="hidden fixed inset-0 z-50 bg-black flex flex-col justify-between">
+        <div class="relative z-20 flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/80 to-transparent text-white">
+            <button type="button" id="btn-close-camera" class="flex items-center gap-2 bg-white/15 hover:bg-white/25 backdrop-blur-sm px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors">
+                <i class="fa-solid fa-xmark text-base"></i>
+                <span>Tutup</span>
+            </button>
+            <span class="text-xs sm:text-sm font-semibold tracking-wide text-white/90">Pindai Dokumen Surat</span>
+            <div class="flex items-center gap-2">
+                <button type="button" id="btn-toggle-torch" class="hidden w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm flex items-center justify-center text-white transition-colors">
+                    <i class="fa-solid fa-bolt"></i>
+                </button>
+                <button type="button" id="btn-switch-camera" class="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm flex items-center justify-center text-white transition-colors">
+                    <i class="fa-solid fa-camera-rotate"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="relative flex-1 overflow-hidden bg-black flex items-center justify-center">
+            <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+            <canvas id="camera-canvas" class="hidden"></canvas>
+
+            <div class="pointer-events-none absolute inset-0 flex items-center justify-center p-6 sm:p-10">
+                <div class="relative w-full max-w-md aspect-[3/4] max-h-full">
+                    <div class="absolute top-0 left-0 w-10 h-10 border-t-4 border-l-4 border-bmkg-green rounded-tl-2xl"></div>
+                    <div class="absolute top-0 right-0 w-10 h-10 border-t-4 border-r-4 border-bmkg-green rounded-tr-2xl"></div>
+                    <div class="absolute bottom-0 left-0 w-10 h-10 border-b-4 border-l-4 border-bmkg-green rounded-bl-2xl"></div>
+                    <div class="absolute bottom-0 right-0 w-10 h-10 border-b-4 border-r-4 border-bmkg-green rounded-br-2xl"></div>
+                    <div class="absolute -bottom-8 left-0 right-0 text-center">
+                        <span class="inline-block bg-black/60 text-white/90 text-[11px] px-3 py-1 rounded-full backdrop-blur-sm">
+                            Ketuk area tulisan untuk fokus &bull; Posisikan surat di bingkai
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="focus-indicator" class="hidden pointer-events-none absolute w-16 h-16 border-2 border-bmkg-green rounded-lg shadow-[0_0_12px_rgba(0,168,89,0.7)] -translate-x-1/2 -translate-y-1/2 z-20 transition-transform duration-150 scale-125"></div>
+
+            <div id="camera-error-box" class="hidden absolute inset-0 z-30 bg-slate-900/95 flex flex-col items-center justify-center p-6 text-center text-white">
+                <div class="w-16 h-16 rounded-2xl bg-red-500/20 text-red-400 flex items-center justify-center text-3xl mb-4">
+                    <i class="fa-solid fa-video-slash"></i>
+                </div>
+                <h3 class="font-bold text-base sm:text-lg mb-2">Kamera Tidak Dapat Diakses</h3>
+                <p id="camera-error-text" class="text-xs sm:text-sm text-slate-300 max-w-sm leading-relaxed mb-5"></p>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button type="button" id="btn-retry-camera" class="bg-bmkg-green hover:bg-bmkg-green-dark text-white font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl transition-colors">
+                        <i class="fa-solid fa-rotate-right mr-1.5"></i> Coba Lagi
+                    </button>
+                    <button type="button" id="btn-error-gallery" class="bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl transition-colors">
+                        <i class="fa-solid fa-file-arrow-up mr-1.5"></i> Upload Foto / PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="relative z-20 px-4 py-6 bg-gradient-to-t from-black/90 via-black/70 to-transparent flex flex-col items-center gap-3">
+            <button type="button" id="btn-capture-photo" class="group flex items-center gap-2.5 bg-bmkg-green hover:bg-bmkg-green-dark active:scale-95 text-white font-bold px-8 py-3.5 rounded-full shadow-lg shadow-bmkg-green/30 transition-all text-sm sm:text-base">
+                <span class="w-4 h-4 rounded-full bg-white ring-4 ring-white/30 group-hover:scale-110 transition-transform"></span>
+                <span>Jepret / Scan Dokumen</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Pengaturan Google Sheets & Gemini API -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="bg-bmkg-navy text-white px-5 py-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-table text-bmkg-green text-lg"></i>
+                    <h3 class="font-bold text-base">Pengaturan Google Sheet & AI</h3>
+                </div>
+                <button type="button" id="btn-close-settings" class="text-white/70 hover:text-white p-1 rounded-lg transition-colors">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-5 text-sm">
+                <!-- Konfigurasi Gemini API + Auto Deteksi Model -->
+                <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-3">
+                    <h4 class="font-bold text-bmkg-navy text-xs uppercase tracking-wider">
+                        <i class="fa-solid fa-wand-magic-sparkles text-bmkg-green mr-1"></i> Pengaturan AI OCR (Gemini API)
+                    </h4>
+                    <div>
+                        <label for="input-gemini-key" class="block font-semibold text-slate-700 text-xs mb-1">Gemini API Key</label>
+                        <input type="password" id="input-gemini-key" autocomplete="off" placeholder="Tempel API Key dari Google AI Studio"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-bmkg-green/40 focus:border-bmkg-green">
+                    </div>
+
+                    <!-- Pilih / Muat Daftar Model Otomatis -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="select-gemini-model" class="block font-semibold text-slate-700 text-xs">Model Gemini Aktif</label>
+                            <button type="button" id="btn-load-models" class="text-[11px] font-semibold text-bmkg-navy hover:text-bmkg-green flex items-center gap-1">
+                                <i class="fa-solid fa-arrows-rotate"></i> Muat Daftar Model
+                            </button>
+                        </div>
+                        <select id="select-gemini-model" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-bmkg-green/40 focus:border-bmkg-green">
+                            <option value="gemini-2.5-flash">gemini-2.5-flash (Default)</option>
+                            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                            <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+                        </select>
+                        <p class="text-[11px] text-slate-500 mt-1">Klik <b>Muat Daftar Model</b> setelah mengisi API Key untuk melihat ID model resmi yang aktif pada akun Anda.</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="btn-test-gemini" class="px-3 py-2 rounded-lg bg-bmkg-navy text-white text-xs font-semibold hover:bg-bmkg-navy-dark">
+                            <i class="fa-solid fa-plug mr-1"></i> Tes Koneksi AI
+                        </button>
+                        <span id="gemini-test-status" class="text-[11px] text-slate-500" aria-live="polite">Belum diuji</span>
+                    </div>
+                </div>
+
+                <!-- Input URL Webhook Google Sheet -->
+                <div>
+                    <label for="input-sheet-url" class="block font-semibold text-slate-700 mb-1.5">
+                        URL Web App Google Apps Script
+                    </label>
+                    <input type="url" id="input-sheet-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-bmkg-green/40 focus:border-bmkg-green">
+                    <p class="text-[11px] text-slate-500 mt-1.5">
+                        Kosongkan jika ingin menyimpan sementara di perangkat (Mode Lokal / Export CSV).
+                    </p>
+                </div>
+
+                <!-- Panduan Singkat -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                    <h4 class="font-bold text-bmkg-navy text-xs uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-book-open text-bmkg-green"></i>
+                        Panduan Cepat Menghubungkan ke Google Sheet
+                    </h4>
+                    <ol class="list-decimal list-inside text-xs text-slate-600 space-y-1.5 leading-relaxed">
+                        <li>Buat <b>Google Spreadsheet</b> baru di Google Drive Anda.</li>
+                        <li>Pada menu atas, klik <b>Ekstensi</b> &rarr; <b>Apps Script</b>.</li>
+                        <li>Hapus semua kode yang ada, lalu <b>salin & tempel</b> kode di bawah ini.</li>
+                        <li>Klik tombol <b>Terapkan (Deploy)</b> &rarr; <b>Deployment baru</b> &rarr; <b>Aplikasi Web</b>.</li>
+                        <li>Atur <i>"Yang memiliki akses"</i> menjadi <b>Siapa saja (Anyone)</b>.</li>
+                        <li>Klik <b>Terapkan</b>, izinkan akses, lalu salin <b>URL Aplikasi Web</b> ke kolom di atas.</li>
+                    </ol>
+                    <div class="relative mt-2">
+                        <div class="flex items-center justify-between bg-slate-800 text-slate-300 px-3 py-1.5 rounded-t-lg text-[11px] font-mono">
+                            <span>Code.gs</span>
+                            <button type="button" id="btn-copy-script" class="text-emerald-400 hover:text-emerald-300 font-sans font-semibold flex items-center gap-1">
+                                <i class="fa-regular fa-copy"></i> Salin Kode
+                            </button>
+                        </div>
+                        <pre id="apps-script-code" class="bg-slate-900 text-emerald-300 p-3 rounded-b-lg text-[11px] font-mono overflow-x-auto leading-relaxed">function doPost(e) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow([
+        "Waktu Input", "Nomor Surat (Lama)", "Kode Klasifikasi Baru (BMKG)",
+        "Tanggal Surat", "Tahun Arsip", "Perihal / Jenis Arsip",
+        "Asal / Pengirim", "Tujuan / Penerima", "Keterangan / Kondisi"
+      ]);
+    }
+    var data = JSON.parse(e.postData.contents);
+    sheet.appendRow([
+      new Date(), data.nomor || "", data.kodeBaru || "", data.tanggal || "",
+      data.tahun || "", data.perihal || "", data.pengirim || "",
+      data.tujuan || "", data.kondisi || ""
+    ]);
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "success" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 border-t border-slate-200 px-5 py-3 flex items-center justify-end gap-2 shrink-0">
+                <button type="button" id="btn-cancel-settings" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-200 transition-colors">Batal</button>
+                <button type="button" id="btn-save-settings" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-bmkg-green hover:bg-bmkg-green-dark text-white shadow-sm transition-colors">Simpan Pengaturan</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // KONFIGURASI & STATE APLIKASI
+        // ==========================================
+        const STORAGE_KEY_RECORDS = 'sipadu_bmkg_records_v1';
+        const STORAGE_KEY_SHEET_URL = 'sipadu_bmkg_sheet_url_v1';
+        const STORAGE_KEY_GEMINI = 'sipadu_bmkg_gemini_key_v1';
+        const STORAGE_KEY_MODEL = 'sipadu_bmkg_gemini_model_v1';
+
+        let apiKey = localStorage.getItem(STORAGE_KEY_GEMINI) || '';
+        let selectedModel = localStorage.getItem(STORAGE_KEY_MODEL) || 'gemini-2.5-flash';
+        let records = [];
+        let sheetUrl = '';
+
+        // Menyimpan banyak lembar foto/PDF: [{ dataUrl, base64, mimeType, fileName, fileSize }]
+        let capturedFiles = [];
+        let activeFileIndex = -1;
+
+        let activeCameraStream = null;
+        let currentFacingMode = 'environment';
+        let torchEnabled = false;
+
+        function getGeminiApiUrl(modelName = selectedModel) {
+            const cleanModel = (modelName || 'gemini-2.5-flash').replace(/^models\//, '').trim();
+            return `https://generativelanguage.googleapis.com/v1beta/models/${cleanModel}:generateContent`;
+        }
+
+        // Elemen DOM
+        const inputCamera = document.getElementById('input-camera');
+        const inputGallery = document.getElementById('input-gallery');
+        const btnCamera = document.getElementById('btn-camera');
+        const btnCameraText = document.getElementById('btn-camera-text');
+        const btnGallery = document.getElementById('btn-gallery');
+        const btnGalleryText = document.getElementById('btn-gallery-text');
+        const btnRescan = document.getElementById('btn-rescan');
+        const btnClearPhoto = document.getElementById('btn-clear-photo');
+        const photoActions = document.getElementById('photo-actions');
+        const previewImage = document.getElementById('preview-image');
+        const previewPdf = document.getElementById('preview-pdf');
+        const previewPdfName = document.getElementById('preview-pdf-name');
+        const previewPdfSize = document.getElementById('preview-pdf-size');
+        const previewPlaceholder = document.getElementById('preview-placeholder');
+        const pageCounterBadge = document.getElementById('page-counter-badge');
+        const pageCounterText = document.getElementById('page-counter-text');
+        const thumbnailsWrapper = document.getElementById('thumbnails-wrapper');
+        const thumbnailsContainer = document.getElementById('thumbnails-container');
+        const aiLoadingOverlay = document.getElementById('ai-loading-overlay');
+        const activeModelBadge = document.getElementById('active-model-badge');
+        const ocrBadge = document.getElementById('ocr-badge');
+
+        const cameraModal = document.getElementById('camera-modal');
+        const cameraVideo = document.getElementById('camera-video');
+        const cameraCanvas = document.getElementById('camera-canvas');
+        const btnCloseCamera = document.getElementById('btn-close-camera');
+        const btnSwitchCamera = document.getElementById('btn-switch-camera');
+        const btnToggleTorch = document.getElementById('btn-toggle-torch');
+        const btnCapturePhoto = document.getElementById('btn-capture-photo');
+        const focusIndicator = document.getElementById('focus-indicator');
+        const cameraErrorBox = document.getElementById('camera-error-box');
+        const cameraErrorText = document.getElementById('camera-error-text');
+        const btnRetryCamera = document.getElementById('btn-retry-camera');
+        const btnErrorGallery = document.getElementById('btn-error-gallery');
+
+        const archiveForm = document.getElementById('archive-form');
+        const fieldNomor = document.getElementById('field-nomor');
+        const fieldKodeBaru = document.getElementById('field-kode-baru');
+        const fieldTanggal = document.getElementById('field-tanggal');
+        const fieldTahun = document.getElementById('field-tahun');
+        const fieldPerihal = document.getElementById('field-perihal');
+        const fieldPengirim = document.getElementById('field-pengirim');
+        const fieldTujuan = document.getElementById('field-tujuan');
+        const fieldKondisi = document.getElementById('field-kondisi');
+        const btnManualMode = document.getElementById('btn-manual-mode');
+        const btnSubmit = document.getElementById('btn-submit');
+        const btnSubmitText = document.getElementById('btn-submit-text');
+
+        const searchInput = document.getElementById('search-input');
+        const historyTbody = document.getElementById('history-tbody');
+        const emptyHistory = document.getElementById('empty-history');
+        const btnExportCsv = document.getElementById('btn-export-csv');
+
+        const statTotal = document.getElementById('stat-total');
+        const statSynced = document.getElementById('stat-synced');
+        const statLocalOnly = document.getElementById('stat-local-only');
+        const statSheetStatus = document.getElementById('stat-sheet-status');
+        const iconStatusBg = document.getElementById('icon-status-bg');
+        const iconStatusSheet = document.getElementById('icon-status-sheet');
+
+        const settingsModal = document.getElementById('settings-modal');
+        const btnOpenSettings = document.getElementById('btn-open-settings');
+        const btnCloseSettings = document.getElementById('btn-close-settings');
+        const btnCancelSettings = document.getElementById('btn-cancel-settings');
+        const btnSaveSettings = document.getElementById('btn-save-settings');
+        const inputSheetUrl = document.getElementById('input-sheet-url');
+        const inputGeminiKey = document.getElementById('input-gemini-key');
+        const selectGeminiModel = document.getElementById('select-gemini-model');
+        const btnLoadModels = document.getElementById('btn-load-models');
+        const btnTestGemini = document.getElementById('btn-test-gemini');
+        const geminiTestStatus = document.getElementById('gemini-test-status');
+        const btnCopyScript = document.getElementById('btn-copy-script');
+        const appsScriptCode = document.getElementById('apps-script-code');
+
+        // ==========================================
+        // KAMERA LIVE (WEBRTC)
+        // ==========================================
+        btnCamera.addEventListener('click', () => openLiveCamera());
+        btnGallery.addEventListener('click', () => inputGallery.click());
+        btnCloseCamera.addEventListener('click', () => closeLiveCamera());
+        btnRetryCamera.addEventListener('click', () => startCameraStream(currentFacingMode));
+        btnErrorGallery.addEventListener('click', () => {
+            closeLiveCamera();
+            inputGallery.click();
+        });
+
+        btnSwitchCamera.addEventListener('click', () => {
+            currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+            torchEnabled = false;
+            startCameraStream(currentFacingMode);
+        });
+
+        btnToggleTorch.addEventListener('click', async () => {
+            if (!activeCameraStream) return;
+            const track = activeCameraStream.getVideoTracks()[0];
+            if (!track) return;
+            try {
+                torchEnabled = !torchEnabled;
+                await track.applyConstraints({ advanced: [{ torch: torchEnabled }] });
+                btnToggleTorch.classList.toggle('bg-amber-500', torchEnabled);
+                btnToggleTorch.classList.toggle('bg-white/15', !torchEnabled);
+            } catch (err) {
+                torchEnabled = false;
+                showToast('Flash/Torch tidak didukung pada kamera ini.', 'warning');
+            }
+        });
+
+        btnCapturePhoto.addEventListener('click', () => captureFrameFromVideo());
+
+        cameraVideo.addEventListener('click', async (e) => {
+            if (!activeCameraStream) return;
+            const rect = cameraVideo.getBoundingClientRect();
+            focusIndicator.style.left = `${e.clientX - rect.left}px`;
+            focusIndicator.style.top = `${e.clientY - rect.top}px`;
+            focusIndicator.classList.remove('hidden', 'scale-125');
+            void focusIndicator.offsetWidth;
+            focusIndicator.classList.add('scale-100');
+            setTimeout(() => {
+                focusIndicator.classList.add('hidden', 'scale-125');
+                focusIndicator.classList.remove('scale-100');
+            }, 900);
+        });
+
+        function openLiveCamera() {
+            cameraModal.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+            startCameraStream(currentFacingMode);
+        }
+
+        function closeLiveCamera() {
+            stopCameraStream();
+            cameraModal.classList.add('hidden');
+            cameraErrorBox.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        function stopCameraStream() {
+            if (activeCameraStream) {
+                activeCameraStream.getTracks().forEach(track => track.stop());
+                activeCameraStream = null;
+            }
+            cameraVideo.srcObject = null;
+            torchEnabled = false;
+            btnToggleTorch.classList.add('hidden');
+        }
+
+        async function startCameraStream(facingMode) {
+            stopCameraStream();
+            cameraErrorBox.classList.add('hidden');
+            btnCapturePhoto.disabled = true;
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showCameraError('Browser tidak mendukung kamera langsung. Pastikan halaman dibuka lewat HTTPS/localhost atau gunakan Upload Foto / PDF.');
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+                    audio: false
+                });
+                activeCameraStream = stream;
+                cameraVideo.srcObject = stream;
+                await cameraVideo.play();
+                btnCapturePhoto.disabled = false;
+
+                const track = stream.getVideoTracks()[0];
+                if (track && typeof track.getCapabilities === 'function') {
+                    const caps = track.getCapabilities();
+                    if (caps && caps.torch) btnToggleTorch.classList.remove('hidden');
+                }
+            } catch (err) {
+                showCameraError('Izin kamera ditolak atau kamera sedang dipakai aplikasi lain.');
+            }
+        }
+
+        function showCameraError(message) {
+            cameraErrorText.textContent = message;
+            cameraErrorBox.classList.remove('hidden');
+            btnCapturePhoto.disabled = true;
+            showToast(message, 'error');
+        }
+
+        function captureFrameFromVideo() {
+            if (!activeCameraStream || !cameraVideo.videoWidth) return;
+            cameraCanvas.width = cameraVideo.videoWidth;
+            cameraCanvas.height = cameraVideo.videoHeight;
+            cameraCanvas.getContext('2d').drawImage(cameraVideo, 0, 0);
+            const dataUrl = cameraCanvas.toDataURL('image/jpeg', 0.88);
+            const base64 = dataUrl.split(',')[1];
+            closeLiveCamera();
+            addCapturedFile({
+                dataUrl,
+                base64,
+                mimeType: 'image/jpeg',
+                fileName: `Scan_${capturedFiles.length + 1}.jpg`,
+                fileSize: Math.round((base64.length * 3) / 4 / 1024) + ' KB'
+            });
+            showToast(`Lembar ke-${capturedFiles.length} berhasil ditambahkan!`, 'success');
+            if (capturedFiles.length === 1) extractDataWithAI(capturedFiles);
+        }
+
+        // ==========================================
+        // HANDLER FILE: GAMBAR & PDF
+        // ==========================================
+        inputCamera.addEventListener('change', (e) => handleFileSelected(e.target.files[0]));
+        inputGallery.addEventListener('change', (e) => handleFileSelected(e.target.files[0]));
+
+        async function handleFileSelected(file) {
+            if (!file) return;
+            const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+            const isImage = file.type.startsWith('image/');
+
+            if (!isPdf && !isImage) {
+                showToast('Harap pilih file gambar (JPG/PNG/WebP) atau dokumen PDF.', 'warning');
+                return;
+            }
+
+            try {
+                const fileSizeStr = file.size > 1024 * 1024
+                    ? (file.size / (1024 * 1024)).toFixed(2) + ' MB'
+                    : Math.max(1, Math.round(file.size / 1024)) + ' KB';
+
+                const dataUrl = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onerror = () => reject(new Error('File tidak dapat dibaca.'));
+                    reader.onload = () => resolve(reader.result);
+                    reader.readAsDataURL(file);
+                });
+
+                if (isPdf) {
+                    const base64 = dataUrl.split(',')[1];
+                    if (!base64) throw new Error('Gagal membaca isi file PDF.');
+                    addCapturedFile({
+                        dataUrl: '',
+                        base64,
+                        mimeType: 'application/pdf',
+                        fileName: file.name,
+                        fileSize: fileSizeStr
+                    });
+                    showToast(`PDF "${file.name}" berhasil ditambahkan!`, 'success');
+                } else {
+                    const image = await new Promise((resolve, reject) => {
+                        const img = new Image();
+                        img.onload = () => resolve(img);
+                        img.onerror = () => reject(new Error('Format gambar tidak didukung browser. Coba JPG atau PNG.'));
+                        img.src = dataUrl;
+                    });
+                    const maxSide = 2200;
+                    const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+                    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+                    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+                    const normalizedDataUrl = canvas.toDataURL('image/jpeg', 0.88);
+                    const base64 = normalizedDataUrl.split(',')[1];
+                    if (!base64) throw new Error('Gagal mengonversi gambar.');
+                    addCapturedFile({
+                        dataUrl: normalizedDataUrl,
+                        base64,
+                        mimeType: 'image/jpeg',
+                        fileName: file.name,
+                        fileSize: fileSizeStr
+                    });
+                    showToast(`Gambar "${file.name}" berhasil ditambahkan!`, 'success');
+                }
+
+                if (capturedFiles.length === 1) {
+                    extractDataWithAI(capturedFiles);
+                }
+            } catch (error) {
+                console.error('File preparation error:', error);
+                showToast(`Gagal memproses file: ${error.message}`, 'error');
+            } finally {
+                inputCamera.value = '';
+                inputGallery.value = '';
+            }
+        }
+
+        function addCapturedFile(fileObj) {
+            capturedFiles.push(fileObj);
+            activeFileIndex = capturedFiles.length - 1;
+            renderCapturedFilesUI();
+        }
+
+        window.selectCapturedFile = function (index) {
+            if (index >= 0 && index < capturedFiles.length) {
+                activeFileIndex = index;
+                renderCapturedFilesUI();
+            }
+        };
+
+        window.removeCapturedFile = function (index, event) {
+            if (event) event.stopPropagation();
+            capturedFiles.splice(index, 1);
+            activeFileIndex = capturedFiles.length === 0 ? -1 : Math.min(activeFileIndex, capturedFiles.length - 1);
+            renderCapturedFilesUI();
+        };
+
+        function renderCapturedFilesUI() {
+            const count = capturedFiles.length;
+            if (count === 0) {
+                previewImage.src = '';
+                previewImage.classList.add('hidden');
+                previewPdf.classList.add('hidden');
+                previewPlaceholder.classList.remove('hidden');
+                photoActions.classList.add('hidden');
+                pageCounterBadge.classList.add('hidden');
+                thumbnailsWrapper.classList.add('hidden');
+                btnCameraText.textContent = 'Buka Kamera';
+                btnGalleryText.textContent = 'Upload Foto / PDF';
+                return;
+            }
+
+            if (activeFileIndex < 0 || activeFileIndex >= count) activeFileIndex = count - 1;
+            const activeFile = capturedFiles[activeFileIndex];
+
+            previewPlaceholder.classList.add('hidden');
+            if (activeFile.mimeType === 'application/pdf') {
+                previewImage.classList.add('hidden');
+                previewPdf.classList.remove('hidden');
+                previewPdf.classList.add('flex');
+                previewPdfName.textContent = activeFile.fileName || 'dokumen.pdf';
+                previewPdfSize.textContent = activeFile.fileSize || '';
+            } else {
+                previewPdf.classList.add('hidden');
+                previewPdf.classList.remove('flex');
+                previewImage.src = activeFile.dataUrl;
+                previewImage.classList.remove('hidden');
+            }
+
+            photoActions.classList.remove('hidden');
+            pageCounterBadge.classList.remove('hidden');
+            pageCounterText.textContent = `${count} berkas`;
+            thumbnailsWrapper.classList.remove('hidden');
+            btnCameraText.textContent = '+ Tambah Foto';
+            btnGalleryText.textContent = '+ Tambah Berkas';
+
+            thumbnailsContainer.innerHTML = '';
+            capturedFiles.forEach((f, idx) => {
+                const isActive = idx === activeFileIndex;
+                const thumb = document.createElement('div');
+                thumb.onclick = () => selectCapturedFile(idx);
+                thumb.className = `relative shrink-0 w-14 h-16 rounded-lg overflow-hidden cursor-pointer border-2 transition-all flex items-center justify-center bg-slate-50 ${
+                    isActive ? 'border-bmkg-green ring-2 ring-bmkg-green/30' : 'border-slate-200 hover:border-slate-400 opacity-80'
+                }`;
+                if (f.mimeType === 'application/pdf') {
+                    thumb.innerHTML = `
+                        <i class="fa-solid fa-file-pdf text-red-500 text-2xl mb-2"></i>
+                        <span class="absolute bottom-0 left-0 right-0 bg-red-600/80 text-white text-[9px] text-center font-semibold py-0.5">PDF ${idx + 1}</span>
+                        <button type="button" onclick="removeCapturedFile(${idx}, event)" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-slate-800/80 text-white flex items-center justify-center text-[8px]"><i class="fa-solid fa-xmark"></i></button>
+                    `;
+                } else {
+                    thumb.innerHTML = `
+                        <img src="${f.dataUrl}" class="w-full h-full object-cover" alt="Hal ${idx + 1}">
+                        <span class="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-[9px] text-center font-semibold py-0.5">Hal ${idx + 1}</span>
+                        <button type="button" onclick="removeCapturedFile(${idx}, event)" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-red-600/90 text-white flex items-center justify-center text-[8px]"><i class="fa-solid fa-xmark"></i></button>
+                    `;
+                }
+                thumbnailsContainer.appendChild(thumb);
+            });
+        }
+
+        btnRescan.addEventListener('click', () => {
+            if (capturedFiles.length > 0) extractDataWithAI(capturedFiles);
+        });
+
+        btnClearPhoto.addEventListener('click', () => {
+            capturedFiles = [];
+            activeFileIndex = -1;
+            renderCapturedFilesUI();
+            ocrBadge.classList.add('hidden');
+        });
+
+        fieldTanggal.addEventListener('change', () => {
+            if (fieldTanggal.value) {
+                const year = fieldTanggal.value.split('-')[0];
+                if (year && year.length === 4) fieldTahun.value = year;
+            }
+        });
+
+        btnManualMode.addEventListener('click', () => {
+            archiveForm.reset();
+            ocrBadge.classList.add('hidden');
+            fieldNomor.focus();
+            showToast('Form dibersihkan. Silakan isi data secara manual.', 'info');
+        });
+
+        // ==========================================
+        // INTEGRASI GEMINI API & AUTO-DETEKSI MODEL
+        // ==========================================
+        async function fetchWithRetry(url, options, maxRetries = 2, timeoutMs = 30000) {
+            let lastError = null;
+            for (let i = 0; i <= maxRetries; i++) {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), timeoutMs);
+                try {
+                    const response = await fetch(url, { ...options, signal: controller.signal, mode: 'cors' });
+                    clearTimeout(timer);
+                    if (response.ok) return response;
+                    if ((response.status === 429 || response.status >= 500) && i < maxRetries) {
+                        await new Promise(r => setTimeout(r, 1000 * (i + 1)));
+                        continue;
+                    }
+                    return response;
+                } catch (err) {
+                    clearTimeout(timer);
+                    if (err && err.name === 'AbortError') {
+                        throw new Error(`Waktu tunggu habis (${Math.round(timeoutMs / 1000)} detik). Periksa internet atau firewall.`);
+                    }
+                    lastError = err;
+                    if (i < maxRetries) await new Promise(r => setTimeout(r, 1000 * (i + 1)));
+                }
+            }
+            throw new Error(`Tidak dapat menghubungi server Gemini. ${lastError?.message || 'Periksa koneksi internet.'}`);
+        }
+
+        function geminiErrorMessage(status, message, modelUsed) {
+            if (status === 400) return `Permintaan ditolak (400): ${message || 'Format tidak sesuai.'}`;
+            if (status === 401 || status === 403) return `Autentikasi/izin API gagal (${status}). Periksa API Key di Google AI Studio.`;
+            if (status === 404) return `Model "${modelUsed}" tidak ditemukan (404). Klik "Muat Daftar Model" untuk memilih ID model yang aktif.`;
+            if (status === 429) return `Kuota habis / batas permintaan tercapai (429).`;
+            if (status >= 500) return `Server Gemini sedang bermasalah (${status}).`;
+            return `Gemini API gagal (${status}): ${message || 'Kesalahan tidak diketahui.'}`;
+        }
+
+        // Ambil daftar model aktif langsung dari API Key pengguna
+        async function loadAvailableModels() {
+            const key = inputGeminiKey.value.trim();
+            if (!key) {
+                geminiTestStatus.textContent = 'Masukkan API Key terlebih dahulu.';
+                geminiTestStatus.className = 'text-[11px] text-red-600';
+                return;
+            }
+            btnLoadModels.disabled = true;
+            geminiTestStatus.textContent = 'Mengambil daftar model aktif...';
+            geminiTestStatus.className = 'text-[11px] text-slate-600';
+            try {
+                const res = await fetchWithRetry('https://generativelanguage.googleapis.com/v1beta/models', {
+                    method: 'GET',
+                    headers: { 'x-goog-api-key': key }
+                }, 1, 15000);
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(geminiErrorMessage(res.status, errData?.error?.message, 'models'));
+                }
+                const data = await res.json();
+                const usable = (data.models || []).filter(m =>
+                    Array.isArray(m.supportedGenerationMethods) &&
+                    m.supportedGenerationMethods.includes('generateContent') &&
+                    m.name && m.name.toLowerCase().includes('gemini')
+                );
+                if (usable.length === 0) throw new Error('Tidak ada model Gemini yang mendukung generateContent pada API Key ini.');
+
+                const currentVal = selectGeminiModel.value || selectedModel;
+                selectGeminiModel.innerHTML = '';
+                usable.forEach(m => {
+                    const id = m.name.replace(/^models\//, '');
+                    const opt = document.createElement('option');
+                    opt.value = id;
+                    opt.textContent = `${id}${m.displayName ? ' — ' + m.displayName : ''}`;
+                    selectGeminiModel.appendChild(opt);
+                });
+                if (Array.from(selectGeminiModel.options).some(o => o.value === currentVal)) {
+                    selectGeminiModel.value = currentVal;
+                }
+                geminiTestStatus.textContent = `Ditemukan ${usable.length} model aktif. Pilih lalu klik Tes Koneksi AI.`;
+                geminiTestStatus.className = 'text-[11px] text-emerald-700 font-semibold';
+            } catch (err) {
+                geminiTestStatus.textContent = `GAGAL memuat model — ${err.message}`;
+                geminiTestStatus.className = 'text-[11px] text-red-600 font-semibold';
+            } finally {
+                btnLoadModels.disabled = false;
+            }
+        }
+        btnLoadModels.addEventListener('click', loadAvailableModels);
+
+        async function callGemini(payload, keyOverride, modelOverride) {
+            const key = (keyOverride ?? apiKey).trim();
+            const modelToUse = (modelOverride ?? selectedModel).trim();
+            if (!key) throw new Error('API Key Gemini belum diisi. Buka Pengaturan Sheet lalu masukkan API Key.');
+            const response = await fetchWithRetry(getGeminiApiUrl(modelToUse), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+                body: JSON.stringify(payload)
+            });
+            if (!response.ok) {
+                let detail = '';
+                try { const data = await response.json(); detail = data?.error?.message || ''; } catch (_) {}
+                throw new Error(geminiErrorMessage(response.status, detail, modelToUse));
+            }
+            const data = await response.json();
+            if (data?.promptFeedback?.blockReason) {
+                throw new Error(`Permintaan diblokir filter keamanan Gemini: ${data.promptFeedback.blockReason}.`);
+            }
+            return data;
+        }
+
+        async function testGeminiConnection() {
+            const candidateKey = inputGeminiKey.value.trim();
+            const candidateModel = selectGeminiModel.value;
+            if (!candidateKey) {
+                geminiTestStatus.textContent = 'Masukkan API Key terlebih dahulu.';
+                geminiTestStatus.className = 'text-[11px] text-red-600';
+                return;
+            }
+            geminiTestStatus.textContent = `Menguji koneksi (${candidateModel})...`;
+            geminiTestStatus.className = 'text-[11px] text-slate-600';
+            btnTestGemini.disabled = true;
+            try {
+                const result = await callGemini({
+                    contents: [{ role: 'user', parts: [{ text: 'Reply with exactly: OK' }] }],
+                    generationConfig: { maxOutputTokens: 16, temperature: 0 }
+                }, candidateKey, candidateModel);
+                const answer = (result?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+                if (!answer) throw new Error('Model merespons kosong.');
+                geminiTestStatus.textContent = `BERHASIL — ${candidateModel}: ${answer}`;
+                geminiTestStatus.className = 'text-[11px] text-emerald-700 font-semibold';
+            } catch (error) {
+                geminiTestStatus.textContent = `GAGAL — ${error.message}`;
+                geminiTestStatus.className = 'text-[11px] text-red-600 font-semibold';
+            } finally {
+                btnTestGemini.disabled = false;
+            }
+        }
+        btnTestGemini.addEventListener('click', testGeminiConnection);
+
+        async function extractDataWithAI(filesList) {
+            if (!filesList || filesList.length === 0) return;
+            if (!apiKey) {
+                showToast('API Key Gemini belum diatur. Buka Pengaturan Sheet terlebih dahulu.', 'warning');
+                openSettingsModal();
+                return;
+            }
+            aiLoadingOverlay.classList.remove('hidden');
+            ocrBadge.classList.add('hidden');
+
+            const promptText = `Anda adalah asisten pengarsipan resmi BMKG (Badan Meteorologi, Klimatologi, dan Geofisika).
+Anda diberikan ${filesList.length} berkas (gambar atau dokumen PDF) dari SATU dokumen/surat dinas yang sama. Analisis SELURUH isi dokumen dan ekstrak informasi berikut ke dalam format JSON murni:
+- nomor: Nomor surat/dokumen lama yang tertulis di surat (misal: UM.001/123/KSTM/V/2018). Kosongkan jika tidak terbaca.
+- kodeBaru: Saran konversi ke Kode Klasifikasi Arsip BMKG Terbaru berdasarkan perihal/substansi surat (contoh: "KU.01.00 - Keuangan", "KP.01.00 - Kepegawaian", "UM.01.00 - Umum/Surat Menyurat", "ME.01.00 - Meteorologi", "KL.01.00 - Klimatologi", "GF.01.00 - Geofisika", "IN.01.00 - Instrumentasi", "BM.01.00 - BMN", "PR.01.00 - Perencanaan", "OT.01.00 - Ortala", "HK.01.00 - Hukum", "HM.01.00 - Humas").
+- tanggal: Tanggal surat dalam format YYYY-MM-DD. Kosongkan jika tidak ada.
+- perihal: Perihal atau judul/jenis arsip dokumen secara ringkas dan jelas.
+- pengirim: Instansi, unit kerja, atau nama pengirim surat.
+- tujuan: Tujuan atau penerima surat/naskah. Kosongkan jika tidak tercantum.
+- kondisi: Pilih yang paling sesuai ("Usul Musnah - Retensi Habis", "Usul Musnah - Baik", "Usul Musnah - Rusak/Lapuk", atau "Perlu Verifikasi Lanjut").`;
+
+            const contentParts = [{ text: promptText }];
+            filesList.forEach(f => {
+                contentParts.push({ inlineData: { mimeType: f.mimeType, data: f.base64 } });
+            });
+
+            try {
+                const result = await callGemini({
+                    contents: [{ role: 'user', parts: contentParts }],
+                    generationConfig: {
+                        responseMimeType: 'application/json',
+                        temperature: 0.1,
+                        maxOutputTokens: 2048
+                    }
+                });
+                const textContent = result?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+                if (!textContent) throw new Error('Gemini tidak menghasilkan teks keluaran.');
+
+                let parsed;
+                try {
+                    parsed = JSON.parse(textContent);
+                } catch (_) {
+                    const m = textContent.match(/\{[\s\S]*\}/);
+                    if (!m) throw new Error('Respons AI bukan JSON yang valid.');
+                    parsed = JSON.parse(m[0]);
+                }
+
+                fieldNomor.value = parsed.nomor || '';
+                fieldKodeBaru.value = parsed.kodeBaru || '';
+                fieldPerihal.value = parsed.perihal || '';
+                fieldPengirim.value = parsed.pengirim || '';
+                fieldTujuan.value = parsed.tujuan || '';
+
+                if (parsed.tanggal && /^\d{4}-\d{2}-\d{2}$/.test(parsed.tanggal)) {
+                    fieldTanggal.value = parsed.tanggal;
+                    fieldTahun.value = parsed.tanggal.split('-')[0];
+                }
+                if (parsed.kondisi) {
+                    const options = Array.from(fieldKondisi.options).map(o => o.value);
+                    fieldKondisi.value = options.includes(parsed.kondisi)
+                        ? parsed.kondisi
+                        : (parsed.kondisi.toLowerCase().includes('rusak') ? 'Usul Musnah - Rusak/Lapuk' : 'Usul Musnah - Retensi Habis');
+                }
+
+                ocrBadge.classList.remove('hidden');
+                showToast(`Data dari ${filesList.length} berkas berhasil diekstrak!`, 'success');
+            } catch (error) {
+                console.error('OCR Error:', error);
+                showToast(`Gagal AI: ${error.message}`, 'error');
+            } finally {
+                aiLoadingOverlay.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // SIMPAN KE GOOGLE SHEET & LOCALSTORAGE
+        // ==========================================
+        archiveForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newRecord = {
+                id: 'doc_' + Date.now(),
+                timestamp: new Date().toISOString(),
+                nomor: fieldNomor.value.trim(),
+                kodeBaru: fieldKodeBaru.value.trim(),
+                tanggal: fieldTanggal.value,
+                tahun: fieldTahun.value.trim(),
+                perihal: fieldPerihal.value.trim(),
+                pengirim: fieldPengirim.value.trim(),
+                tujuan: fieldTujuan.value.trim(),
+                kondisi: fieldKondisi.value,
+                synced: false
+            };
+
+            const originalBtnHtml = btnSubmit.innerHTML;
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span>Menyimpan data...</span>`;
+
+            try {
+                if (sheetUrl) {
+                    await fetch(sheetUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(newRecord)
+                    });
+                    newRecord.synced = true;
+                    showToast('Data berhasil dikirim ke Google Sheet!', 'success');
+                } else {
+                    showToast('Tersimpan di perangkat (Mode Lokal).', 'warning');
+                }
+                records.unshift(newRecord);
+                saveRecordsToLocal();
+                renderTable();
+                updateStats();
+                archiveForm.reset();
+                ocrBadge.classList.add('hidden');
+                btnClearPhoto.click();
+            } catch (error) {
+                newRecord.synced = false;
+                records.unshift(newRecord);
+                saveRecordsToLocal();
+                renderTable();
+                updateStats();
+                showToast('Gagal terhubung ke Sheet. Data disimpan lokal.', 'error');
+            } finally {
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = originalBtnHtml;
+                updateConnectionUI();
+            }
+        });
+
+        function saveRecordsToLocal() {
+            try { localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records)); }
+            catch (e) { showToast('Penyimpanan lokal penuh.', 'warning'); }
+        }
+
+        searchInput.addEventListener('input', () => renderTable());
+
+        function renderTable() {
+            const query = searchInput.value.trim().toLowerCase();
+            const filtered = records.filter(item => !query || [
+                item.nomor, item.kodeBaru, item.perihal, item.pengirim, item.tujuan, item.tahun
+            ].some(v => String(v || '').toLowerCase().includes(query)));
+
+            historyTbody.innerHTML = '';
+            if (filtered.length === 0) {
+                emptyHistory.classList.remove('hidden');
+                return;
+            }
+            emptyHistory.classList.add('hidden');
+
+            filtered.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition-colors';
+                const statusBadge = item.synced
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-bmkg-green-dark border border-emerald-200"><i class="fa-solid fa-check"></i> Sheet</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200"><i class="fa-solid fa-hard-drive"></i> Lokal</span>`;
+                tr.innerHTML = `
+                    <td class="px-3 py-3 text-slate-500 font-medium">${index + 1}</td>
+                    <td class="px-3 py-3 font-semibold text-bmkg-navy whitespace-nowrap">${escapeHtml(item.nomor)}</td>
+                    <td class="px-3 py-3 font-medium text-bmkg-green-dark whitespace-nowrap">${escapeHtml(item.kodeBaru || '-')}</td>
+                    <td class="px-3 py-3 text-slate-600 whitespace-nowrap">${escapeHtml(item.tanggal)}</td>
+                    <td class="px-3 py-3 text-slate-700 font-medium">${escapeHtml(item.tahun)}</td>
+                    <td class="px-3 py-3 text-slate-700 min-w-[180px] max-w-[260px]">${escapeHtml(item.perihal)}</td>
+                    <td class="px-3 py-3 text-slate-600 whitespace-nowrap">${escapeHtml(item.pengirim)}</td>
+                    <td class="px-3 py-3 text-slate-600 whitespace-nowrap">${escapeHtml(item.tujuan || '-')}</td>
+                    <td class="px-3 py-3 text-slate-600 whitespace-nowrap">${escapeHtml(item.kondisi)}</td>
+                    <td class="px-3 py-3 text-center whitespace-nowrap">${statusBadge}</td>
+                    <td class="px-3 py-3 text-center">
+                        <button type="button" onclick="deleteRecord('${item.id}')" class="text-red-400 hover:text-red-600 hover:bg-red-50 p-1.5 rounded-lg"><i class="fa-solid fa-trash-can"></i></button>
+                    </td>`;
+                historyTbody.appendChild(tr);
+            });
+        }
+
+        window.deleteRecord = function (id) {
+            records = records.filter(r => r.id !== id);
+            saveRecordsToLocal();
+            renderTable();
+            updateStats();
+            showToast('Data dihapus dari riwayat lokal.', 'info');
+        };
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        function updateStats() {
+            const total = records.length;
+            const synced = records.filter(r => r.synced).length;
+            statTotal.textContent = total;
+            statSynced.textContent = synced;
+            statLocalOnly.textContent = total - synced;
+        }
+
+        function updateConnectionUI() {
+            if (sheetUrl) {
+                statSheetStatus.textContent = 'Terhubung';
+                statSheetStatus.className = 'text-sm sm:text-base font-bold text-bmkg-green truncate';
+                iconStatusBg.className = 'w-11 h-11 rounded-xl bg-emerald-50 text-bmkg-green flex items-center justify-center text-lg shrink-0';
+                iconStatusSheet.className = 'fa-solid fa-cloud-check';
+                btnSubmitText.textContent = 'Simpan ke Google Sheet';
+            } else {
+                statSheetStatus.textContent = 'Mode Lokal';
+                statSheetStatus.className = 'text-sm sm:text-base font-bold text-amber-600 truncate';
+                iconStatusBg.className = 'w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shrink-0';
+                iconStatusSheet.className = 'fa-solid fa-cloud-slash';
+                btnSubmitText.textContent = 'Simpan (Mode Lokal)';
+            }
+            activeModelBadge.textContent = selectedModel || 'AI OCR Aktif';
+        }
+
+        btnExportCsv.addEventListener('click', () => {
+            if (records.length === 0) { showToast('Tidak ada data untuk diekspor.', 'warning'); return; }
+            const headers = ['No', 'Waktu Input', 'Nomor Surat (Lama)', 'Kode Klasifikasi Baru (BMKG)', 'Tanggal Surat', 'Tahun Arsip', 'Perihal / Jenis Arsip', 'Asal / Pengirim', 'Tujuan / Penerima', 'Keterangan / Kondisi', 'Status Sinkronisasi'];
+            const rows = records.map((r, i) => [
+                i + 1, new Date(r.timestamp).toLocaleString('id-ID'), r.nomor, r.kodeBaru || '', r.tanggal, r.tahun, r.perihal, r.pengirim, r.tujuan || '', r.kondisi, r.synced ? 'Terkirim ke Google Sheet' : 'Lokal'
+            ]);
+            const csvContent = '\uFEFF' + [headers, ...rows].map(row => row.map(val => `"${String(val || '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Arsip_Usul_Musnah_BMKG_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('File CSV berhasil diunduh!', 'success');
+        });
+
+        window.openSettingsModal = function () {
+            inputSheetUrl.value = sheetUrl;
+            inputGeminiKey.value = apiKey;
+            if (!Array.from(selectGeminiModel.options).some(o => o.value === selectedModel)) {
+                const opt = document.createElement('option');
+                opt.value = selectedModel;
+                opt.textContent = selectedModel;
+                selectGeminiModel.appendChild(opt);
+            }
+            selectGeminiModel.value = selectedModel;
+            settingsModal.classList.remove('hidden');
+        };
+
+        function closeSettingsModal() { settingsModal.classList.add('hidden'); }
+        btnOpenSettings.addEventListener('click', openSettingsModal);
+        btnCloseSettings.addEventListener('click', closeSettingsModal);
+        btnCancelSettings.addEventListener('click', closeSettingsModal);
+        settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) closeSettingsModal(); });
+
+        btnSaveSettings.addEventListener('click', () => {
+            const urlVal = inputSheetUrl.value.trim();
+            if (urlVal && !urlVal.startsWith('https://script.google.com/')) {
+                showToast('Pastikan URL berasal dari https://script.google.com/...', 'warning');
+                return;
+            }
+            sheetUrl = urlVal;
+            apiKey = inputGeminiKey.value.trim();
+            selectedModel = selectGeminiModel.value;
+            localStorage.setItem(STORAGE_KEY_GEMINI, apiKey);
+            localStorage.setItem(STORAGE_KEY_MODEL, selectedModel);
+            localStorage.setItem(STORAGE_KEY_SHEET_URL, sheetUrl);
+            updateConnectionUI();
+            closeSettingsModal();
+            showToast(`Pengaturan disimpan. Model aktif: ${selectedModel}`, 'success');
+        });
+
+        btnCopyScript.addEventListener('click', () => {
+            const textarea = document.createElement('textarea');
+            textarea.value = appsScriptCode.textContent;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try { document.execCommand('copy'); showToast('Kode Google Apps Script disalin!', 'success'); }
+            catch (err) { showToast('Gagal menyalin otomatis.', 'warning'); }
+            document.body.removeChild(textarea);
+        });
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-700',
+                error: 'bg-red-600 text-white border-red-700',
+                warning: 'bg-amber-500 text-white border-amber-600',
+                info: 'bg-bmkg-navy text-white border-bmkg-navy-dark'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+            toast.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-300 opacity-0 -translate-y-2 ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icons[type] || icons.info} mt-0.5 shrink-0"></i>
+                <span class="flex-1 leading-snug">${escapeHtml(message)}</span>
+                <button type="button" class="text-white/80 hover:text-white ml-1" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('opacity-0', '-translate-y-2'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 6000);
+        }
+
+        function initApp() {
+            try { records = JSON.parse(localStorage.getItem(STORAGE_KEY_RECORDS) || '[]'); } catch (e) { records = []; }
+            sheetUrl = localStorage.getItem(STORAGE_KEY_SHEET_URL) || '';
+            updateConnectionUI();
+            renderTable();
+            updateStats();
+        }
+        window.onload = initApp;
+    </script>
+</body>
+</html>
