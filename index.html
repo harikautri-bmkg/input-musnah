@@ -634,7 +634,7 @@
         const STORAGE_KEY_GEMINI = 'sipadu_bmkg_gemini_key_v1';
 
         // Gemini 2.0 Flash telah dihentikan. Gunakan model aktif dan API Key dari pengaturan.
-        const GEMINI_MODEL = 'gemini-3.5-flash';
+        const GEMINI_MODEL = 'gemini-3.8-flash';
         const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
         let apiKey = localStorage.getItem(STORAGE_KEY_GEMINI) || '';
 
@@ -920,32 +920,46 @@
         inputCamera.addEventListener('change', (e) => handleImageSelected(e.target.files[0]));
         inputGallery.addEventListener('change', (e) => handleImageSelected(e.target.files[0]));
 
-        function handleImageSelected(file) {
+        async function handleImageSelected(file) {
             if (!file) return;
             if (!file.type.startsWith('image/')) {
                 showToast('Harap pilih file gambar yang valid.', 'warning');
                 return;
             }
-
-            const mimeType = file.type;
-            const reader = new FileReader();
-            reader.onload = function (event) {
-                const dataUrl = event.target.result;
-                const base64 = dataUrl.split(',')[1];
-
-                addCapturedImage({ dataUrl, base64, mimeType });
+            try {
+                // Normalisasi semua format (termasuk HEIC/WebP bila browser dapat membacanya)
+                // menjadi JPEG agar MIME type selalu sesuai dengan data gambar yang dikirim.
+                const dataUrl = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onerror = () => reject(new Error('File gambar tidak dapat dibaca.'));
+                    reader.onload = () => resolve(reader.result);
+                    reader.readAsDataURL(file);
+                });
+                const image = await new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = () => reject(new Error('Format gambar tidak didukung browser. Coba JPG atau PNG.'));
+                    img.src = dataUrl;
+                });
+                const maxSide = 2200;
+                const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+                canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+                const normalizedDataUrl = canvas.toDataURL('image/jpeg', 0.88);
+                const base64 = normalizedDataUrl.split(',')[1];
+                if (!base64) throw new Error('Gagal mengonversi gambar menjadi JPEG.');
+                addCapturedImage({ dataUrl: normalizedDataUrl, base64, mimeType: 'image/jpeg' });
                 showToast(`Lembar ke-${capturedImages.length} berhasil ditambahkan!`, 'success');
-
-                // Jika ini lembar pertama, otomatis jalankan analisis AI
-                if (capturedImages.length === 1) {
-                    extractDataWithAI(capturedImages);
-                }
-            };
-            reader.readAsDataURL(file);
-
-            // Reset nilai input agar file yang sama bisa dipilih ulang
-            inputCamera.value = '';
-            inputGallery.value = '';
+                if (capturedImages.length === 1) extractDataWithAI(capturedImages);
+            } catch (error) {
+                console.error('Image preparation error:', error);
+                showToast(`Gagal memproses gambar: ${error.message}`, 'error');
+            } finally {
+                inputCamera.value = '';
+                inputGallery.value = '';
+            }
         }
 
         function addCapturedImage(imgObj) {
@@ -1098,7 +1112,11 @@
                 try { const data = await response.json(); detail = data?.error?.message || JSON.stringify(data?.error || data); } catch (_) {}
                 throw new Error(geminiErrorMessage(response.status, detail));
             }
-            return response.json();
+            const data = await response.json();
+            if (data?.promptFeedback?.blockReason) {
+                throw new Error(`Permintaan diblokir oleh filter keamanan Gemini: ${data.promptFeedback.blockReason}. Periksa foto dan instruksi, lalu coba lagi.`);
+            }
+            return data;
         }
 
         async function testGeminiConnection() {
@@ -1112,7 +1130,7 @@
                 const result = await callGemini({ contents: [{ parts: [{ text: 'Balas hanya dengan kata OK.' }] }], generationConfig: { maxOutputTokens: 8 } });
                 const answer = result?.candidates?.[0]?.content?.parts?.[0]?.text;
                 if (!answer) throw new Error('Koneksi diterima, tetapi respons model kosong.');
-                geminiTestStatus.textContent = `Berhasil terhubung (${GEMINI_MODEL}).`;
+                geminiTestStatus.textContent = `Berhasil terhubung (${GEMINI_MODEL}). Respons: ${answer.trim()}`;
                 geminiTestStatus.className = 'text-[11px] text-emerald-700 font-semibold';
             } catch (error) {
                 geminiTestStatus.textContent = error.message;
@@ -1148,39 +1166,34 @@ Anda diberikan ${imagesList.length} lembar foto dari SATU dokumen/surat dinas ya
             });
 
             const payload = {
-                contents: [
-                    {
-                        role: "user",
-                        parts: contentParts
-                    }
-                ],
+                contents: [{ role: 'user', parts: contentParts }],
                 generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                        type: "OBJECT",
-                        properties: {
-                            nomor: { type: "STRING" },
-                            kodeBaru: { type: "STRING" },
-                            tanggal: { type: "STRING" },
-                            perihal: { type: "STRING" },
-                            pengirim: { type: "STRING" },
-                            tujuan: { type: "STRING" },
-                            kondisi: { type: "STRING" }
-                        },
-                        required: ["nomor", "kodeBaru", "tanggal", "perihal", "pengirim", "tujuan", "kondisi"]
-                    }
+                    responseMimeType: 'application/json',
+                    temperature: 0.1,
+                    maxOutputTokens: 2048
                 }
             };
 
             try {
-                const result = await callGemini(payload);
-                const textContent = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-
-                if (!textContent) {
-                    throw new Error('Respon AI kosong.');
+                if (imagesList.some(img => !img.base64 || !img.mimeType)) {
+                    throw new Error('Ada foto yang belum siap dikirim. Hapus foto tersebut lalu unggah ulang.');
                 }
-
-                const parsed = JSON.parse(textContent);
+                const result = await callGemini(payload);
+                const candidate = result?.candidates?.[0];
+                const textContent = candidate?.content?.parts?.map(part => part.text || '').join('').trim();
+                if (!textContent) {
+                    const reason = candidate?.finishReason || result?.promptFeedback?.blockReason || 'Tidak ada teks keluaran';
+                    throw new Error(`Gemini menerima foto tetapi tidak menghasilkan teks (${reason}). Coba foto lebih jelas atau kurangi jumlah lembar.`);
+                }
+                let parsed;
+                try {
+                    parsed = JSON.parse(textContent);
+                } catch (_) {
+                    const jsonMatch = textContent.match(/\{[\s\S]*\}/);
+                    if (!jsonMatch) throw new Error(`Respons Gemini bukan JSON yang valid: ${textContent.slice(0, 300)}`);
+                    parsed = JSON.parse(jsonMatch[0]);
+                }
+                if (!parsed || typeof parsed !== 'object') throw new Error('Format data hasil AI tidak sesuai.');
 
                 // Isi form secara otomatis
                 fieldNomor.value = parsed.nomor || '';
