@@ -564,8 +564,7 @@
         // atau cukup isi lewat tombol "Pengaturan Sheet" di dalam aplikasi.
         let openaiApiKey = "";
         const GROQ_MODELS = [
-            'meta-llama/llama-4-scout-17b-16e-instruct',
-            'meta-llama/llama-4-maverick-17b-128e-instruct'
+            'meta-llama/llama-4-scout-17b-16e-instruct'
         ];
 
         let records = [];
@@ -962,7 +961,24 @@ Anda diberikan ${imagesList.length} lembar foto dari SATU dokumen/surat dinas ya
             let successData = null;
             let usedModel = '';
 
-            for (const model of GROQ_MODELS) {
+            // Susun daftar model: mulai dari default, lalu fallback otomatis dari API /models jika perlu
+            let modelsToTry = [...GROQ_MODELS];
+            try {
+                const modelsRes = await fetch('https://api.groq.com/openai/v1/models', {
+                    headers: { 'Authorization': `Bearer ${activeKey}` }
+                });
+                if (modelsRes.ok) {
+                    const modelsJson = await modelsRes.json();
+                    const availableIds = (modelsJson.data || []).map(m => m.id);
+                    const visionCandidates = availableIds.filter(id =>
+                        /vision|scout|maverick|llama-4|pixtral|qwen.*vl|gemma/i.test(id) &&
+                        !modelsToTry.includes(id)
+                    );
+                    modelsToTry = [...modelsToTry, ...visionCandidates];
+                }
+            } catch (_) {}
+
+            for (const model of modelsToTry) {
                 try {
                     aiStatusText.textContent = `Menganalisis dengan Groq (${model})...`;
                     const payload = {
