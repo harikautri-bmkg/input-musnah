@@ -697,6 +697,241 @@ function doPost(e) {
         const appsScriptCode = document.getElementById('apps-script-code');
 
         // ==========================================
+        // LOGIKA KAMERA LIVE (WebRTC), GALERI & MULTI-LEMBAR
+        // ==========================================
+        btnCamera.addEventListener('click', () => openLiveCamera());
+        btnGallery.addEventListener('click', () => inputGallery.click());
+        btnCloseCamera.addEventListener('click', () => closeLiveCamera());
+        btnRetryCamera.addEventListener('click', () => openLiveCamera());
+        btnErrorGallery.addEventListener('click', () => {
+            closeLiveCamera();
+            inputGallery.click();
+        });
+
+        btnSwitchCamera.addEventListener('click', () => {
+            currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+            openLiveCamera();
+        });
+
+        btnToggleTorch.addEventListener('click', async () => {
+            if (!activeCameraStream) return;
+            const track = activeCameraStream.getVideoTracks()[0];
+            if (!track) return;
+            torchEnabled = !torchEnabled;
+            try {
+                await track.applyConstraints({ advanced: [{ torch: torchEnabled }] });
+                btnToggleTorch.classList.toggle('bg-amber-400', torchEnabled);
+                btnToggleTorch.classList.toggle('text-slate-900', torchEnabled);
+            } catch (e) {
+                showToast('Flash/senter tidak didukung di perangkat ini.', 'warning');
+            }
+        });
+
+        cameraVideo.addEventListener('click', (e) => {
+            const rect = cameraVideo.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            focusIndicator.style.left = `${x}px`;
+            focusIndicator.style.top = `${y}px`;
+            focusIndicator.classList.remove('hidden');
+            setTimeout(() => focusIndicator.classList.add('hidden'), 600);
+        });
+
+        async function openLiveCamera() {
+            cameraModal.classList.remove('hidden');
+            cameraErrorBox.classList.add('hidden');
+            stopCameraStream();
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                cameraErrorBox.classList.remove('hidden');
+                cameraErrorText.textContent = 'Browser Anda tidak mendukung akses kamera langsung. Pastikan membuka lewat HTTPS (GitHub Pages) atau gunakan tombol Upload dari Galeri.';
+                return;
+            }
+
+            try {
+                const constraints = {
+                    video: {
+                        facingMode: { ideal: currentFacingMode },
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 }
+                    },
+                    audio: false
+                };
+                activeCameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+                cameraVideo.srcObject = activeCameraStream;
+
+                const track = activeCameraStream.getVideoTracks()[0];
+                const caps = track.getCapabilities ? track.getCapabilities() : {};
+                if (caps.torch) {
+                    btnToggleTorch.classList.remove('hidden');
+                } else {
+                    btnToggleTorch.classList.add('hidden');
+                }
+            } catch (err) {
+                console.error('Camera Error:', err);
+                cameraErrorBox.classList.remove('hidden');
+                cameraErrorText.textContent = 'Izin kamera ditolak atau tidak tersedia (' + err.message + '). Silakan izinkan akses kamera di browser atau gunakan Upload dari Galeri.';
+            }
+        }
+
+        function stopCameraStream() {
+            if (activeCameraStream) {
+                activeCameraStream.getTracks().forEach(track => track.stop());
+                activeCameraStream = null;
+            }
+            torchEnabled = false;
+            btnToggleTorch.classList.remove('bg-amber-400', 'text-slate-900');
+        }
+
+        function closeLiveCamera() {
+            stopCameraStream();
+            cameraModal.classList.add('hidden');
+        }
+
+        btnCapturePhoto.addEventListener('click', () => {
+            if (!cameraVideo.videoWidth || !cameraVideo.videoHeight) {
+                showToast('Kamera belum siap, tunggu sebentar.', 'warning');
+                return;
+            }
+            const canvas = cameraCanvas;
+            const maxDim = 1600;
+            let w = cameraVideo.videoWidth;
+            let h = cameraVideo.videoHeight;
+            if (w > maxDim || h > maxDim) {
+                if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(cameraVideo, 0, 0, w, h);
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            const base64Data = dataUrl.split(',')[1];
+            addCapturedImage(dataUrl, base64Data, 'image/jpeg');
+            closeLiveCamera();
+            showToast(`Lembar ke-${capturedImages.length} berhasil difoto!`, 'success');
+        });
+
+        inputGallery.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            processImageFile(file);
+            e.target.value = '';
+        });
+
+        inputCamera.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            processImageFile(file);
+            e.target.value = '';
+        });
+
+        function processImageFile(file) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxDim = 1600;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                        else { w = Math.round(w * maxDim / h); h = maxDim; }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                    const base64Data = dataUrl.split(',')[1];
+                    addCapturedImage(dataUrl, base64Data, 'image/jpeg');
+                    showToast(`Foto berhasil ditambahkan (Total ${capturedImages.length} lembar).`, 'success');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function addCapturedImage(dataUrl, base64Data, mimeType) {
+            capturedImages.push({ dataUrl, base64Data, mimeType });
+            activeImageIndex = capturedImages.length - 1;
+            updateImagePreviewUI();
+        }
+
+        function updateImagePreviewUI() {
+            if (capturedImages.length === 0) {
+                previewImage.src = '';
+                previewImage.classList.add('hidden');
+                previewPlaceholder.classList.remove('hidden');
+                pageCounterBadge.classList.add('hidden');
+                thumbnailsWrapper.classList.add('hidden');
+                photoActions.classList.add('hidden');
+                btnCameraText.textContent = 'Buka Kamera / Scan';
+                btnGalleryText.textContent = 'Upload dari Galeri';
+                return;
+            }
+
+            if (activeImageIndex < 0 || activeImageIndex >= capturedImages.length) {
+                activeImageIndex = capturedImages.length - 1;
+            }
+
+            previewPlaceholder.classList.add('hidden');
+            previewImage.src = capturedImages[activeImageIndex].dataUrl;
+            previewImage.classList.remove('hidden');
+            pageCounterBadge.classList.remove('hidden');
+            pageCounterText.textContent = `${activeImageIndex + 1} / ${capturedImages.length} lembar`;
+            thumbnailsWrapper.classList.remove('hidden');
+            photoActions.classList.remove('hidden');
+            btnCameraText.textContent = 'Tambah Lembar (Kamera)';
+            btnGalleryText.textContent = 'Tambah dari Galeri';
+
+            thumbnailsContainer.innerHTML = '';
+            capturedImages.forEach((img, idx) => {
+                const wrap = document.createElement('div');
+                wrap.className = `relative shrink-0 w-14 h-16 rounded-lg overflow-hidden border-2 cursor-pointer transition-all ${idx === activeImageIndex ? 'border-bmkg-green ring-2 ring-bmkg-green/30' : 'border-slate-200 opacity-75 hover:opacity-100'}`;
+                wrap.innerHTML = `
+                    <img src="${img.dataUrl}" class="w-full h-full object-cover" alt="Lembar ${idx + 1}">
+                    <button type="button" title="Hapus lembar" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-red-600 text-white text-[9px] flex items-center justify-center hover:bg-red-700">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                `;
+                wrap.querySelector('img').addEventListener('click', () => {
+                    activeImageIndex = idx;
+                    updateImagePreviewUI();
+                });
+                wrap.querySelector('button').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    capturedImages.splice(idx, 1);
+                    if (activeImageIndex >= capturedImages.length) activeImageIndex = capturedImages.length - 1;
+                    updateImagePreviewUI();
+                });
+                thumbnailsContainer.appendChild(wrap);
+            });
+        }
+
+        btnRescan.addEventListener('click', () => {
+            if (capturedImages.length === 0) {
+                showToast('Belum ada foto untuk dianalisis.', 'warning');
+                return;
+            }
+            extractDataWithAI(capturedImages);
+        });
+
+        btnClearPhoto.addEventListener('click', () => {
+            capturedImages = [];
+            activeImageIndex = -1;
+            updateImagePreviewUI();
+        });
+
+        btnManualMode.addEventListener('click', () => {
+            archiveForm.reset();
+            ocrBadge.classList.add('hidden');
+            fieldNomor.focus();
+            showToast('Form direset. Silakan isi data secara manual.', 'info');
+        });
+
+        // ==========================================
         // INTEGRASI GEMINI API (VIA APPS SCRIPT PROXY / LANGSUNG)
         // ==========================================
         async function extractDataWithAI(imagesList) {
@@ -1072,21 +1307,6 @@ Anda diberikan ${imagesList.length} lembar foto dari SATU dokumen/surat dinas ya
             updateConnectionUI();
             closeSettingsModal();
             showToast('Pengaturan Gemini API & Google Sheet berhasil disimpan!', 'success');
-        });
-        btnSaveSettings.addEventListener('click', () => {
-            const keyVal = inputOpenaiKey.value.trim();
-            const urlVal = inputSheetUrl.value.trim();
-            if (urlVal && !urlVal.startsWith('https://script.google.com/')) {
-                showToast('Pastikan URL berasal dari https://script.google.com/...', 'warning');
-                return;
-            }
-            openaiApiKey = keyVal;
-            sheetUrl = urlVal;
-            localStorage.setItem(STORAGE_KEY_OPENAI_KEY, openaiApiKey);
-            localStorage.setItem(STORAGE_KEY_SHEET_URL, sheetUrl);
-            updateConnectionUI();
-            closeSettingsModal();
-            showToast('Pengaturan Groq API Key & Google Sheet berhasil disimpan!', 'success');
         });
 
         btnCopyScript.addEventListener('click', () => {
