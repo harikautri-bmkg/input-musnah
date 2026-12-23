@@ -457,12 +457,12 @@
             <div class="p-5 overflow-y-auto space-y-5 text-sm">
                 <div>
                     <label for="input-openai-key" class="block font-semibold text-slate-700 mb-1.5">
-                        OpenRouter API Key <span class="text-xs font-normal text-slate-400">(Format: sk-or-v1-...)</span>
+                        Groq API Key <span class="text-xs font-normal text-slate-400">(Format: gsk_...)</span>
                     </label>
-                    <input type="password" id="input-openai-key" placeholder="sk-or-v1-..."
+                    <input type="password" id="input-openai-key" placeholder="gsk_..."
                         class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-bmkg-green/40 focus:border-bmkg-green">
                     <p class="text-[11px] text-slate-500 mt-1.5">
-                        Tersimpan aman hanya di browser perangkat ini. Buat kunci gratis di <a href="https://openrouter.ai/keys" target="_blank" class="text-bmkg-green font-semibold hover:underline">openrouter.ai/keys</a>.
+                        Tersimpan aman hanya di browser perangkat ini. Buat kunci gratis di <a href="https://console.groq.com/keys" target="_blank" class="text-bmkg-green font-semibold hover:underline">console.groq.com/keys</a>.
                     </p>
                 </div>
 
@@ -558,15 +558,15 @@
         // ==========================================
         const STORAGE_KEY_RECORDS = 'sipadu_bmkg_records_v1';
         const STORAGE_KEY_SHEET_URL = 'sipadu_bmkg_sheet_url_v1';
-        const STORAGE_KEY_OPENAI_KEY = 'sipadu_bmkg_openrouter_key_v1';
+        const STORAGE_KEY_OPENAI_KEY = 'sipadu_bmkg_groq_key_v1';
 
-        // Anda juga bisa menempelkan OpenRouter API Key langsung di sini jika ingin,
+        // Anda juga bisa menempelkan Groq API Key langsung di sini jika ingin,
         // atau cukup isi lewat tombol "Pengaturan Sheet" di dalam aplikasi.
         let openaiApiKey = "";
-        const OPENROUTER_MODELS = [
-            'google/gemini-2.0-flash-exp:free',
-            'meta-llama/llama-3.2-11b-vision-instruct:free',
-            'google/gemma-3-12b-it:free'
+        const GROQ_MODELS = [
+            'meta-llama/llama-4-scout-17b-16e-instruct',
+            'llama-3.2-90b-vision-preview',
+            'llama-3.2-11b-vision-preview'
         ];
 
         let records = [];
@@ -648,307 +648,14 @@
         const appsScriptCode = document.getElementById('apps-script-code');
 
         // ==========================================
-        // LOGIKA KAMERA LIVE (WEBRTC), GALERI & MULTI-LEMBAR
-        // ==========================================
-        btnCamera.addEventListener('click', () => {
-            openCameraModal();
-        });
-
-        btnGallery.addEventListener('click', () => {
-            inputGallery.click();
-        });
-
-        btnErrorGallery.addEventListener('click', () => {
-            closeCameraModal();
-            inputGallery.click();
-        });
-
-        btnRetryCamera.addEventListener('click', () => {
-            startCamera();
-        });
-
-        btnCloseCamera.addEventListener('click', () => {
-            closeCameraModal();
-        });
-
-        btnSwitchCamera.addEventListener('click', () => {
-            currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
-            startCamera();
-        });
-
-        btnToggleTorch.addEventListener('click', async () => {
-            if (!activeCameraStream) return;
-            const track = activeCameraStream.getVideoTracks()[0];
-            if (!track) return;
-            torchEnabled = !torchEnabled;
-            try {
-                await track.applyConstraints({ advanced: [{ torch: torchEnabled }] });
-                btnToggleTorch.classList.toggle('bg-amber-400', torchEnabled);
-                btnToggleTorch.classList.toggle('text-slate-900', torchEnabled);
-            } catch (e) {
-                console.warn('Torch tidak didukung:', e);
-            }
-        });
-
-        cameraVideo.addEventListener('click', async (e) => {
-            const rect = cameraVideo.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            focusIndicator.style.left = `${x}px`;
-            focusIndicator.style.top = `${y}px`;
-            focusIndicator.classList.remove('hidden');
-            setTimeout(() => focusIndicator.classList.add('hidden'), 600);
-
-            if (!activeCameraStream) return;
-            const track = activeCameraStream.getVideoTracks()[0];
-            if (track && track.applyConstraints) {
-                try {
-                    await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
-                } catch (_) {}
-            }
-        });
-
-        async function openCameraModal() {
-            cameraModal.classList.remove('hidden');
-            await startCamera();
-        }
-
-        function closeCameraModal() {
-            stopCameraStream();
-            cameraModal.classList.add('hidden');
-        }
-
-        function stopCameraStream() {
-            if (activeCameraStream) {
-                activeCameraStream.getTracks().forEach(track => track.stop());
-                activeCameraStream = null;
-            }
-            cameraVideo.srcObject = null;
-            torchEnabled = false;
-            btnToggleTorch.classList.remove('bg-amber-400', 'text-slate-900');
-            btnToggleTorch.classList.add('hidden');
-        }
-
-        async function startCamera() {
-            stopCameraStream();
-            cameraErrorBox.classList.add('hidden');
-
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                showCameraError('Browser Anda tidak mendukung akses kamera langsung atau halaman tidak dibuka melalui HTTPS.');
-                return;
-            }
-
-            try {
-                const constraints = {
-                    video: {
-                        facingMode: { ideal: currentFacingMode },
-                        width: { ideal: 1920 },
-                        height: { ideal: 1080 }
-                    },
-                    audio: false
-                };
-                activeCameraStream = await navigator.mediaDevices.getUserMedia(constraints);
-                cameraVideo.srcObject = activeCameraStream;
-
-                const track = activeCameraStream.getVideoTracks()[0];
-                if (track && track.getCapabilities) {
-                    const caps = track.getCapabilities();
-                    if (caps.torch) {
-                        btnToggleTorch.classList.remove('hidden');
-                    }
-                }
-            } catch (err) {
-                console.error('Camera Error:', err);
-                let msg = 'Izin kamera ditolak. Mohon izinkan akses kamera pada pengaturan browser Anda (klik ikon gembok/kamera di sebelah URL), lalu tekan Coba Lagi.';
-                if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-                    msg = 'Perangkat kamera tidak ditemukan.';
-                } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
-                    msg = 'Kamera sedang digunakan oleh aplikasi lain. Tutup aplikasi tersebut lalu coba lagi.';
-                }
-                showCameraError(msg);
-            }
-        }
-
-        function showCameraError(message) {
-            cameraErrorText.textContent = message;
-            cameraErrorBox.classList.remove('hidden');
-        }
-
-        btnCapturePhoto.addEventListener('click', () => {
-            if (!cameraVideo.videoWidth || !cameraVideo.videoHeight) {
-                showToast('Kamera belum siap, tunggu sebentar.', 'warning');
-                return;
-            }
-            const maxDim = 1600;
-            let width = cameraVideo.videoWidth;
-            let height = cameraVideo.videoHeight;
-            if (width > maxDim || height > maxDim) {
-                if (width > height) {
-                    height = Math.round((height * maxDim) / width);
-                    width = maxDim;
-                } else {
-                    width = Math.round((width * maxDim) / height);
-                    height = maxDim;
-                }
-            }
-            cameraCanvas.width = width;
-            cameraCanvas.height = height;
-            const ctx = cameraCanvas.getContext('2d');
-            ctx.drawImage(cameraVideo, 0, 0, width, height);
-            const dataUrl = cameraCanvas.toDataURL('image/jpeg', 0.85);
-            addCapturedImage(dataUrl);
-            closeCameraModal();
-            showToast(`Foto berhasil diambil! Total: ${capturedImages.length} lembar.`, 'success');
-        });
-
-        inputCamera.addEventListener('change', handleFileSelect);
-        inputGallery.addEventListener('change', handleFileSelect);
-
-        function handleFileSelect(e) {
-            const file = e.target.files && e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function (evt) {
-                const img = new Image();
-                img.onload = function () {
-                    const maxDim = 1600;
-                    let width = img.width;
-                    let height = img.height;
-                    if (width > maxDim || height > maxDim) {
-                        if (width > height) {
-                            height = Math.round((height * maxDim) / width);
-                            width = maxDim;
-                        } else {
-                            width = Math.round((width * maxDim) / height);
-                            height = maxDim;
-                        }
-                    }
-                    const canvas = document.createElement('canvas');
-                    canvas.width = width;
-                    canvas.height = height;
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, width, height);
-                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
-                    addCapturedImage(compressedDataUrl);
-                    showToast(`Gambar ditambahkan! Total: ${capturedImages.length} lembar.`, 'success');
-                };
-                img.src = evt.target.result;
-            };
-            reader.readAsDataURL(file);
-            e.target.value = '';
-        }
-
-        function addCapturedImage(dataUrl) {
-            capturedImages.push({
-                id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                dataUrl: dataUrl
-            });
-            activeImageIndex = capturedImages.length - 1;
-            renderImagePreview();
-        }
-
-        function renderImagePreview() {
-            if (capturedImages.length === 0) {
-                previewImage.classList.add('hidden');
-                previewImage.src = '';
-                previewPlaceholder.classList.remove('hidden');
-                pageCounterBadge.classList.add('hidden');
-                thumbnailsWrapper.classList.add('hidden');
-                photoActions.classList.add('hidden');
-                btnCameraText.textContent = 'Buka Kamera / Scan';
-                btnGalleryText.textContent = 'Upload dari Galeri';
-                return;
-            }
-
-            if (activeImageIndex < 0 || activeImageIndex >= capturedImages.length) {
-                activeImageIndex = capturedImages.length - 1;
-            }
-
-            previewPlaceholder.classList.add('hidden');
-            previewImage.src = capturedImages[activeImageIndex].dataUrl;
-            previewImage.classList.remove('hidden');
-
-            pageCounterBadge.classList.remove('hidden');
-            pageCounterText.textContent = `${activeImageIndex + 1} / ${capturedImages.length} lembar`;
-
-            thumbnailsWrapper.classList.remove('hidden');
-            photoActions.classList.remove('hidden');
-            btnCameraText.textContent = 'Tambah Lembar (Kamera)';
-            btnGalleryText.textContent = 'Tambah dari Galeri';
-
-            thumbnailsContainer.innerHTML = '';
-            capturedImages.forEach((img, idx) => {
-                const wrapper = document.createElement('div');
-                wrapper.className = `relative w-14 h-16 shrink-0 rounded-lg overflow-hidden border-2 cursor-pointer transition-all ${idx === activeImageIndex ? 'border-bmkg-green ring-2 ring-bmkg-green/30' : 'border-slate-200 opacity-75 hover:opacity-100'}`;
-                wrapper.onclick = () => {
-                    activeImageIndex = idx;
-                    renderImagePreview();
-                };
-
-                const thumbImg = document.createElement('img');
-                thumbImg.src = img.dataUrl;
-                thumbImg.className = 'w-full h-full object-cover';
-
-                const numBadge = document.createElement('span');
-                numBadge.className = 'absolute bottom-0.5 left-0.5 bg-black/70 text-white text-[9px] font-bold px-1 rounded';
-                numBadge.textContent = idx + 1;
-
-                const delBtn = document.createElement('button');
-                delBtn.type = 'button';
-                delBtn.className = 'absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] flex items-center justify-center hover:bg-red-600';
-                delBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
-                delBtn.onclick = (e) => {
-                    e.stopPropagation();
-                    capturedImages.splice(idx, 1);
-                    if (activeImageIndex >= capturedImages.length) {
-                        activeImageIndex = capturedImages.length - 1;
-                    }
-                    renderImagePreview();
-                };
-
-                wrapper.appendChild(thumbImg);
-                wrapper.appendChild(numBadge);
-                wrapper.appendChild(delBtn);
-                thumbnailsContainer.appendChild(wrapper);
-            });
-        }
-
-        btnRescan.addEventListener('click', () => {
-            if (capturedImages.length === 0) {
-                showToast('Belum ada foto dokumen untuk dianalisis.', 'warning');
-                return;
-            }
-            extractDataWithAI(capturedImages);
-        });
-
-        btnClearPhoto.addEventListener('click', () => {
-            capturedImages = [];
-            activeImageIndex = -1;
-            renderImagePreview();
-        });
-
-        btnManualMode.addEventListener('click', () => {
-            archiveForm.reset();
-            ocrBadge.classList.add('hidden');
-            fieldNomor.focus();
-            showToast('Form direset untuk pengisian manual.', 'info');
-        });
-
-        fieldTanggal.addEventListener('change', () => {
-            if (fieldTanggal.value) {
-                fieldTahun.value = fieldTanggal.value.split('-')[0];
-            }
-        });
-
-        // ==========================================
-        // INTEGRASI OPENROUTER API (FREE VISION MODELS)
+        // INTEGRASI GROQ API (FREE VISION MODELS)
         // ==========================================
         async function extractDataWithAI(imagesList) {
             if (!imagesList || imagesList.length === 0) return;
 
             const activeKey = (openaiApiKey || '').trim();
             if (!activeKey) {
-                showToast('OpenRouter API Key belum diisi. Silakan isi di menu Pengaturan Sheet terlebih dahulu.', 'warning');
+                showToast('Groq API Key belum diisi. Silakan isi di menu Pengaturan Sheet terlebih dahulu.', 'warning');
                 openSettingsModal();
                 return;
             }
@@ -982,9 +689,9 @@ Anda diberikan ${imagesList.length} lembar foto dari SATU dokumen/surat dinas ya
             let successData = null;
             let usedModel = '';
 
-            for (const model of OPENROUTER_MODELS) {
+            for (const model of GROQ_MODELS) {
                 try {
-                    aiStatusText.textContent = `Menganalisis dengan OpenRouter (${model})...`;
+                    aiStatusText.textContent = `Menganalisis dengan Groq (${model})...`;
                     const payload = {
                         model: model,
                         messages: [
@@ -996,13 +703,11 @@ Anda diberikan ${imagesList.length} lembar foto dari SATU dokumen/surat dinas ya
                         temperature: 0.1
                     };
 
-                    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${activeKey}`,
-                            'HTTP-Referer': window.location.origin || 'https://github.com',
-                            'X-Title': 'SIPADU Arsip BMKG'
+                            'Authorization': `Bearer ${activeKey}`
                         },
                         body: JSON.stringify(payload)
                     });
@@ -1019,7 +724,7 @@ Anda diberikan ${imagesList.length} lembar foto dari SATU dokumen/surat dinas ya
                     const result = await response.json();
                     let textContent = result?.choices?.[0]?.message?.content;
                     if (!textContent) {
-                        throw new Error('Respon dari OpenRouter kosong.');
+                        throw new Error('Respon dari Groq kosong.');
                     }
 
                     // Bersihkan markdown ```json jika model menyertakannya
@@ -1031,14 +736,14 @@ Anda diberikan ${imagesList.length} lembar foto dari SATU dokumen/surat dinas ya
                     usedModel = model;
                     break;
                 } catch (err) {
-                    console.warn(`OpenRouter model ${model} gagal:`, err);
+                    console.warn(`Groq model ${model} gagal:`, err);
                     lastError = err;
                 }
             }
 
             try {
                 if (!successData) {
-                    throw lastError || new Error('Semua model gratis OpenRouter sedang sibuk/gagal merespon.');
+                    throw lastError || new Error('Semua model Vision Groq sedang sibuk/gagal merespon.');
                 }
 
                 fieldNomor.value = successData.nomor || '';
@@ -1063,12 +768,12 @@ Anda diberikan ${imagesList.length} lembar foto dari SATU dokumen/surat dinas ya
                     }
                 }
 
-                ocrModelInfo.textContent = `Dibaca menggunakan OpenRouter (${usedModel}). Mohon periksa kembali keakuratan data sebelum menyimpan.`;
+                ocrModelInfo.textContent = `Dibaca menggunakan Groq (${usedModel}). Mohon periksa kembali keakuratan data sebelum menyimpan.`;
                 ocrBadge.classList.remove('hidden');
                 showToast(`Data dari ${imagesList.length} lembar berhasil diekstrak (${usedModel})!`, 'success');
             } catch (error) {
-                console.error('OpenRouter OCR Error:', error);
-                showToast(`Gagal OpenRouter (${error.message}). Cek API Key atau isi manual.`, 'error');
+                console.error('Groq OCR Error:', error);
+                showToast(`Gagal Groq (${error.message}). Cek API Key atau isi manual.`, 'error');
             } finally {
                 aiLoadingOverlay.classList.add('hidden');
                 aiStatusText.textContent = 'Mengekstrak nomor, tanggal, perihal, pengirim & tujuan';
@@ -1300,7 +1005,7 @@ Anda diberikan ${imagesList.length} lembar foto dari SATU dokumen/surat dinas ya
             localStorage.setItem(STORAGE_KEY_SHEET_URL, sheetUrl);
             updateConnectionUI();
             closeSettingsModal();
-            showToast('Pengaturan OpenRouter API Key & Google Sheet berhasil disimpan!', 'success');
+            showToast('Pengaturan Groq API Key & Google Sheet berhasil disimpan!', 'success');
         });
 
         btnCopyScript.addEventListener('click', () => {
